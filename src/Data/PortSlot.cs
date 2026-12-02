@@ -1,30 +1,34 @@
 
-using System.Diagnostics;
 namespace Orchestrator.Data;
 
-public class PortSlot
+public sealed class PortSlot
 {
     
     public readonly ushort Port;
-    public bool IsFree {get; set;}
-    public int ProcessId {get; private set;}
+    public bool IsFree {get; private set;}
+    private readonly object _locker;
 
     public PortSlot(ushort port)
     {
         Port = port;
         IsFree = true;
-        ProcessId = -1;
+
+        _locker = new();
     }
 
-    public void TakePort(int processId)
+    public void TakePort()
     {
-        ProcessId = processId;
-        IsFree = false;
+        lock(_locker)
+        {
+            IsFree = false;
+        }
     }
     public void ReleasePort()
     {
-        IsFree = true;
-        ProcessId = -1;
+        lock(_locker)
+        {
+            IsFree = true;
+        }
     }
 
 

@@ -1,9 +1,10 @@
 using System.Collections.Concurrent;
+using Orchestrator.Contracts;
 using Orchestrator.Data;
 
 namespace Orchestrator.Managers;
 
-public class PortController
+public class PortController : IPortManager
 {
     
     private readonly ConcurrentDictionary<ushort, PortSlot> _ports = new();
@@ -21,11 +22,11 @@ public class PortController
 
     }
 
-    public bool TryGetPort(int processId, out PortSlot? port)
+    public bool TryGetPort(out PortSlot? port)
     {
         if(_freePorts.TryDequeue(out port))
         {
-            port.TakePort(processId);
+            port.TakePort();
             return true;
         }
 
