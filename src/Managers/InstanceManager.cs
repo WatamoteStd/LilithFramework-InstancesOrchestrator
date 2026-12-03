@@ -9,7 +9,7 @@ using System.Runtime.InteropServices;
 
 namespace Orchestrator.Managers;
 
-public sealed class InstanceManager
+public sealed class InstanceManager : IInstanceManager
 {
 
     [DllImport("libc", SetLastError = true)]

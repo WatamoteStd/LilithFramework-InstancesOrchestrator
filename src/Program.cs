@@ -1,24 +1,22 @@
 ﻿
 using Orchestrator.Data;
 using Orchestrator.Managers;
+using Orchestrator.Messaging;
 
 PortController portController = new PortController(20, 28885);
 ProfileManager profileManager = new ProfileManager();
 
 profileManager.TryGetProfile(out LaunchProfile profile);
-
 InstanceManager instanceManager = new InstanceManager(profile, portController);
 
-Guid guid = Guid.NewGuid();
-Console.WriteLine($"[Main] Guid:{guid}");
+NatsListener listener = new NatsListener(instanceManager);
 
-if(instanceManager.ExecuteInstance(guid))
-{
-    Console.WriteLine($"[Main] Instance started succesfully!");
-}
-else
-{
-    Console.WriteLine($"[Main] Instance execute failed.");
-}
+using var cts = new CancellationTokenSource();
 
-Console.ReadKey();
+Console.CancelKeyPress += (_, e) =>
+{
+    e.Cancel = true;
+    cts.Cancel();
+};
+
+await listener.RunAsync(cts.Token);
