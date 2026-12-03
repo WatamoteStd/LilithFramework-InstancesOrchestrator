@@ -5,11 +5,17 @@ using Orchestrator.Contracts;
 using Orchestrator.Data;
 using Orchestrator.Data.Instances;
 using System.Reflection.Metadata;
+using System.Runtime.InteropServices;
 
 namespace Orchestrator.Managers;
 
 public sealed class InstanceManager
 {
+
+    [DllImport("libc", SetLastError = true)]
+    private static extern int kill(int pid, int sig);
+    private const int SIGTERM = 15;
+
     private readonly LaunchProfile _launchProfile;
     private readonly IPortManager _portManager;
     private readonly ConcurrentDictionary<Guid, InstanceSlot> _matchToSlot = new();
@@ -112,6 +118,92 @@ public sealed class InstanceManager
         Console.WriteLine($"[InstanceManager | Cleanup] Status: {state.ToString()}");
         // TODO LOCAL LOGS (EXIT OCDE, TIME, MATCH ID)
         instance.PlatformProcess.Dispose();
+    }
+
+    public async Task<bool> StopInstanceAsync(Guid matchId, StopMode mode)
+    {
+        
+        if(!_matchToSlot.TryGetValue(matchId, out var instance)) return false;
+        if(instance.State is InstanceState.Stopping or InstanceState.Stopped or InstanceState.Failed) return false;
+
+        try
+        {
+            if(instance.PlatformProcess.HasExited) return true;
+        }
+        catch(ObjectDisposedException )
+        {
+            return true;
+        }
+
+        instance.ChangeState(InstanceState.Stopping);
+
+        if(mode == StopMode.Force)
+        {
+            try
+            {
+                instance.PlatformProcess.Kill(entireProcessTree: true);
+                bool exited = await Task.Run(() => instance.PlatformProcess.WaitForExit(instance.Profile.SoftStopTimeoutMs));
+
+                if(!exited) instance.ChangeState(InstanceState.Running);
+
+                return exited;
+            }
+            catch(Exception e)
+            {
+                Console.WriteLine($"[InstanceManager] Exception when --force kill process. Error:{e.Message}");
+                Console.WriteLine($"[InstanceManager] Instance State:{instance.State.ToString()}");
+
+                if(_matchToSlot.TryGetValue(matchId, out _))
+                {
+                    instance.ChangeState(InstanceState.Running);
+                    return false;
+                }
+                return true;
+            }
+        } 
+        else
+        {
+            try
+            {
+                var response = kill(instance.PlatformProcess.Id, SIGTERM);
+                if(response == -1)
+                {
+                    Console.WriteLine($"[InstanceManager] Can't --soft kill process, trying --force.");
+                    if(instance.PlatformProcess.HasExited) return true;
+
+                    instance.PlatformProcess.Kill(entireProcessTree:true);
+                    bool exited = await Task.Run(() => instance.PlatformProcess.WaitForExit(instance.Profile.SoftStopTimeoutMs));
+
+                    if(!exited) instance.ChangeState(InstanceState.Running);
+
+                    return exited;
+                    
+                }
+                else
+                {
+                    bool exited = await Task.Run(() => instance.PlatformProcess.WaitForExit(instance.Profile.SoftStopTimeoutMs));
+                    if(!exited)
+                    {
+                        instance.PlatformProcess.Kill(entireProcessTree: true);
+                        exited = await Task.Run(() => instance.PlatformProcess.WaitForExit(instance.Profile.SoftStopTimeoutMs));
+                    }
+                    if(!exited) instance.ChangeState(InstanceState.Running);
+                    return exited;
+                }
+
+            }
+            catch(Exception e)
+            {
+                Console.WriteLine($"[InstanceManager] Can't --soft kill process. Error:{e.Message}");
+                if(_matchToSlot.TryGetValue(matchId, out _))
+                {
+                    instance.ChangeState(InstanceState.Running);
+                    return false;
+                }
+                return true;
+            }
+        }
+
     }
 
 
