@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore Orchestrator.slnx
+
+      - name: Build
+        run: dotnet build Orchestrator.slnx --configuration Release --no-restore
+
+      - name: Test
+        run: dotnet test Orchestrator.slnx --configuration Release --no-build --logger "console;verbosity=normal"
