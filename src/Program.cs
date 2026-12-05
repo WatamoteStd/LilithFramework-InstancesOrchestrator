@@ -1,7 +1,11 @@
 ﻿
+using Orchestrator;
 using Orchestrator.Data;
 using Orchestrator.Managers;
 using Orchestrator.Messaging;
+
+string? serverIp = Environment.GetEnvironmentVariable("SERVER_IP");
+GlobalInfo.OrchstratorIp = serverIp ??= "127.0.0.1";
 
 PortController portController = new PortController(20, 28885);
 ProfileManager profileManager = new ProfileManager();

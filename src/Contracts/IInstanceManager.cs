@@ -5,7 +5,7 @@ namespace Orchestrator.Contracts;
 public interface IInstanceManager
 {
     
-    bool ExecuteInstance(Guid matchId);
+    bool TryExecuteInstance(Guid matchId, out ushort newPort);
     Task<bool> StopInstanceAsync(Guid matchId, StopMode mode);
 
 }

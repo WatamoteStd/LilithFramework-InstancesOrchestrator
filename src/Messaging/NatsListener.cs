@@ -1,6 +1,8 @@
+using NATS.Client.Serializers.Json;
 using NATS.Net;
 using Orchestrator.Contracts;
 using Orchestrator.Messages;
+using SharedContract.OrchestratorData;
 
 namespace Orchestrator.Messaging;
 
@@ -34,20 +36,28 @@ public sealed class NatsListener
     private async Task ListenCreatedAsync(CancellationToken ct)
     {
         
-        await foreach (var msg in _nats.SubscribeAsync<MatchCreated>("matchmaking.created", cancellationToken:ct))
+        await foreach (var msg in _nats.SubscribeAsync<MatchCreateInfo>("matchmaking.created", cancellationToken:ct))
         {
             
             try
             {
                 var match = msg.Data;
-                if(match is null || match.MatchId == Guid.Empty)
+                if(match.MatchId == Guid.Empty)
                 {
                     Console.WriteLine("[NatsListener] : matchmaking.created >>> Invalid message.");
                     continue;
                 }
 
-                bool started = _instanceManager.ExecuteInstance(match.MatchId);
-                Console.WriteLine($"[NatsListener] : matchmaking.created >>> match={match.MatchId} started={started}");
+                bool started = _instanceManager.TryExecuteInstance(match.MatchId, out ushort port);
+                Console.WriteLine($"[NatsListener] : matchmaking.created >>> match={match.MatchId} started={started} port={port}");
+
+
+                if(started)
+                {
+                    var ready = match with { Port = port, ServerIp = GlobalInfo.OrchstratorIp };
+                    await PushServerStartedAsync(ready);
+                }
+                
 
             }
             catch (Exception ex)
@@ -88,6 +98,14 @@ public sealed class NatsListener
             }
 
         }
+
+    }
+
+    private async Task PushServerStartedAsync(MatchCreateInfo match)
+    {
+        
+        await _nats.PublishAsync(subject: "orchestrator.match.ready", data: match, serializer: NatsJsonSerializer<MatchCreateInfo>.Default);
+        
 
     }
 

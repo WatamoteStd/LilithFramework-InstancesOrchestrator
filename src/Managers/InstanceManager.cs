@@ -26,8 +26,9 @@ public sealed class InstanceManager : IInstanceManager
         _portManager = portManager;
     }
 
-    public bool ExecuteInstance(Guid matchId)
+    public bool TryExecuteInstance(Guid matchId, out ushort newPort)
     {
+        newPort = 1;
 
         if(_matchToSlot.ContainsKey(matchId)) return false;
         
@@ -97,7 +98,7 @@ public sealed class InstanceManager : IInstanceManager
         process.Exited += (a, b) => HandleInstanceExited(matchId);
         if (process.HasExited) HandleInstanceExited(matchId);
 
-
+        newPort = portSlot.Port;
         return true;
         
 
