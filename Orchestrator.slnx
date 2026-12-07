@@ -1,6 +1,0 @@
-<Solution>
-  <Folder Name="/src/">
-    <Project Path="src/InstanceOrchestrator.csproj" />
-  </Folder>
-  <Project Path="tests/tests.csproj" />
-</Solution>

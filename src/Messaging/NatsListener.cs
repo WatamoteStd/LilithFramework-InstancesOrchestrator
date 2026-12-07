@@ -1,3 +1,4 @@
+using NATS.Client.Core;
 using NATS.Client.Serializers.Json;
 using NATS.Net;
 using Orchestrator.Contracts;
@@ -8,12 +9,20 @@ namespace Orchestrator.Messaging;
 
 public sealed class NatsListener
 {
-    private readonly NatsClient _nats = new();
+    private readonly NatsClient _nats;
     private readonly IInstanceManager _instanceManager;
 
     public NatsListener(IInstanceManager manager)
     {
         _instanceManager = manager;
+
+        var opts = NatsOpts.Default with
+        {
+            Url = Environment.GetEnvironmentVariable("NATS_URL") ?? "nats://localhost:4222",
+            SerializerRegistry = NatsJsonSerializerRegistry.Default
+        };
+        _nats = new NatsClient(opts);
+
     }
 
     public async Task RunAsync(CancellationToken ct)

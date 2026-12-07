@@ -12,10 +12,10 @@ public sealed class ProfileManager
     {
         
         _serverProfile = new LaunchProfile(
-            ExecutablePath: "/home/shiranai/Projects/LilithFramework/linux-server/build/room_server_linux/run.sh",
+            ExecutablePath: Environment.GetEnvironmentVariable("EXEC_PATH") ?? "/app/room_server_linux/run.sh",
             Arguments: ["--PORT", "{port}"],
             Env: new Dictionary<string, string>(),
-            WorkingDirectory: "/home/shiranai/Projects/LilithFramework/linux-server/build/room_server_linux",
+            WorkingDirectory: Environment.GetEnvironmentVariable("WORK_DIR") ?? "/app/room_server_linux",
             SoftStopTimeoutMs: 5000
         );
 
