@@ -1,12 +1,11 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <PackageReference Include="LilithFramework.SharedContract" Version="0.0.0.2" />
     <PackageReference Include="NATS.Net" Version="3.3.0" />
   </ItemGroup>
 
-  <ItemGroup>
-    <PackageReference Include="LilithFramework.SharedContract" Version="0.0.0.1-build*" />
-  </ItemGroup>
+  
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
